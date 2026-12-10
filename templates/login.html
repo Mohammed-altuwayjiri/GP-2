@@ -74,23 +74,27 @@
 </div>
 
 <!-- ✅ JavaScript login handler -->
+
 <script>
 function handleLogin(event) {
     event.preventDefault();
 
-    const email = document.getElementById("email").value;
+    const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value;
 
-    // ✅ Simple demo login
     if (email && password) {
-        // Save login state locally
-        localStorage.setItem("loggedIn", "true");
 
-        // Redirect to dashboard
+        localStorage.setItem("loggedIn", "true");
+        localStorage.setItem("userEmail", email);
+
         window.location.href = "dashboard.html";
+
+    } else {
+        alert("Please enter your email and password.");
     }
 }
 </script>
+
 
 </body>
 </html>

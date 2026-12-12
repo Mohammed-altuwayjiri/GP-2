@@ -474,3 +474,56 @@ Resources:
       AuthorizationType: "NONE"
       ApiId:
         Ref: "ApiGatewayV2Api"
+  CloudWatchAlarmAnalyzerErrors:
+    Type: "AWS::CloudWatch::Alarm"
+    DeletionPolicy: "Retain"
+    UpdateReplacePolicy: "Retain"
+    Properties:
+      AlarmName: "GP2-Analyzer-Errors"
+      AlarmDescription: "Monitors the Opinion.AI feedback-analyzer Lambda function and sends an SNS email notification when one or more execution errors occur within a 5-minute period."
+      ActionsEnabled: true
+      AlarmActions:
+        - Ref: "SNSTopicGP2FeedbackAlerts"
+      OKActions: []
+      InsufficientDataActions: []
+      Namespace: "AWS/Lambda"
+      MetricName: "Errors"
+      Statistic: "Sum"
+      Dimensions:
+        - Name: "FunctionName"
+          Value:
+            Ref: "LambdaFunctionFeedbackanalyzer"
+      Period: 300
+      EvaluationPeriods: 1
+      DatapointsToAlarm: 1
+      Threshold: 1
+      ComparisonOperator: "GreaterThanOrEqualToThreshold"
+      TreatMissingData: "notBreaching"
+      Tags:
+        - Key: "Project"
+          Value: "GP2"
+  CloudWatchAlarmResultsErrors:
+    Type: "AWS::CloudWatch::Alarm"
+    DeletionPolicy: "Retain"
+    UpdateReplacePolicy: "Retain"
+    Properties:
+      AlarmName: "GP2-Results-Errors"
+      AlarmDescription: "Monitors the Opinion.AI feedback-results Lambda function and sends an SNS email notification when one or more execution errors occur within a 5-minute period."
+      ActionsEnabled: true
+      AlarmActions:
+        - Ref: "SNSTopicGP2FeedbackAlerts"
+      OKActions: []
+      InsufficientDataActions: []
+      Namespace: "AWS/Lambda"
+      MetricName: "Errors"
+      Statistic: "Sum"
+      Dimensions:
+        - Name: "FunctionName"
+          Value:
+            Ref: "LambdaFunctionFeedbackresults"
+      Period: 300
+      EvaluationPeriods: 1
+      DatapointsToAlarm: 1
+      Threshold: 1
+      ComparisonOperator: "GreaterThanOrEqualToThreshold"
+      TreatMissingData: "notBreaching"

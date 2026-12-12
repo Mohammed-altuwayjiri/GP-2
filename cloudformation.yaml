@@ -1,0 +1,476 @@
+---
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "Opinion.AI GP2 - sanitized infrastructure reference; not a deployment instruction."
+Parameters:
+  ConfirmedAlertEmail:
+    Type: String
+    NoEcho: true
+    Description: "Email endpoint for the confirmed SNS subscription."
+  SecondaryAlertEmail:
+    Type: String
+    NoEcho: true
+    Description: "Email endpoint for the secondary SNS subscription."
+Resources:
+  LambdaFunctionFeedbackanalyzer:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::Lambda::Function"
+    DeletionPolicy: "Retain"
+    Properties:
+      MemorySize: 128
+      Description: ""
+      TracingConfig:
+        Mode: "PassThrough"
+      Timeout: 3
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: "Auto"
+      Handler: "lambda_function.lambda_handler"
+      Code:
+        S3Bucket:
+          Ref: "S3BucketRequirementsdeploy"
+        S3Key: "lambda-eb333f5bbe371b9cd4725693e31ecb82b1b807bb.zip"
+      Role:
+        Fn::GetAtt: [IAMRoleFeedbackanalyzerroleu3t8bd3s, Arn]
+      FileSystemConfigs: []
+      FunctionName: "feedback-analyzer"
+      Runtime: "python3.11"
+      PackageType: "Zip"
+      LoggingConfig:
+        LogFormat: "Text"
+        LogGroup:
+          Ref: "LogsLogGroupawslambdafeedbackanalyzer"
+      RecursiveLoop: "Terminate"
+      EphemeralStorage:
+        Size: 512
+      Architectures:
+      - "x86_64"
+  IAMOIDCProviderGitHubActions:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::IAM::OIDCProvider"
+    DeletionPolicy: "Retain"
+    Properties:
+      Url: "https://token.actions.githubusercontent.com"
+      ClientIdList:
+      - "sts.amazonaws.com"
+      ThumbprintList:
+      - "ab9d0263244dd0326eb67015705a667e79cfe998"
+  IAMRoleGitHubActionRole:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::IAM::Role"
+    DeletionPolicy: "Retain"
+    Properties:
+      Path: "/"
+      ManagedPolicyArns:
+      - "arn:aws:iam::aws:policy/AmazonDynamoDBFullAccess_v2"
+      - "arn:aws:iam::aws:policy/AWSLambda_FullAccess"
+      - "arn:aws:iam::aws:policy/AmazonS3FullAccess"
+      MaxSessionDuration: 3600
+      RoleName: "GitHub-ActionRole"
+      Description: ""
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+        - Condition:
+            StringEquals:
+              token.actions.githubusercontent.com:aud: "sts.amazonaws.com"
+            StringLike:
+              token.actions.githubusercontent.com:sub: "repo:Mohammed-altuwayjiri@209338167/GP-2@1381257442*"
+          Action: "sts:AssumeRoleWithWebIdentity"
+          Effect: "Allow"
+          Principal:
+            Federated:
+              Ref: "IAMOIDCProviderGitHubActions"
+  IAMRoleFeedbackresultsrole5f7x5raf:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::IAM::Role"
+    DeletionPolicy: "Retain"
+    Properties:
+      Path: "/service-role/"
+      ManagedPolicyArns:
+      - Ref: "IAMManagedPolicyPolicyserviceroleAWSLambdaBasicExecutionRole8c69c7b5d0d64e3bba433dc59c697170"
+      MaxSessionDuration: 3600
+      RoleName: "feedback-results-role-5f7x5raf"
+      Policies:
+      - PolicyDocument:
+          Version: "2012-10-17"
+          Statement:
+          - Resource:
+              Fn::GetAtt: [DynamoDBTableFeedBackAnalyser, Arn]
+            Action: "dynamodb:Scan"
+            Effect: "Allow"
+        PolicyName: "FeedbackDynamoDBReadPolicy"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+        - Action: "sts:AssumeRole"
+          Effect: "Allow"
+          Principal:
+            Service: "lambda.amazonaws.com"
+  IAMRoleFeedbackanalyzerroleu3t8bd3s:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::IAM::Role"
+    DeletionPolicy: "Retain"
+    Properties:
+      Path: "/service-role/"
+      ManagedPolicyArns:
+      - Ref: "IAMManagedPolicyPolicyserviceroleAWSLambdaBasicExecutionRole7665dedc66a04328b9cf6992389e7263"
+      MaxSessionDuration: 3600
+      RoleName: "feedback-analyzer-role-u3t8bd3s"
+      Policies:
+      - PolicyDocument:
+          Version: "2012-10-17"
+          Statement:
+          - Resource:
+              Fn::GetAtt: [DynamoDBTableFeedBackAnalyser, Arn]
+            Action: "dynamodb:PutItem"
+            Effect: "Allow"
+        PolicyName: "FeedbackDynamoDBWritePolicy"
+      - PolicyDocument:
+          Version: "2012-10-17"
+          Statement:
+          - Resource:
+              Ref: "SNSTopicGP2FeedbackAlerts"
+            Action: "sns:Publish"
+            Effect: "Allow"
+        PolicyName: "FeedbackSNSPublishPolicy"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+        - Action: "sts:AssumeRole"
+          Effect: "Allow"
+          Principal:
+            Service: "lambda.amazonaws.com"
+  ApiGatewayV2Api:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ApiGatewayV2::Api"
+    DeletionPolicy: "Retain"
+    Properties:
+      IpAddressType: "ipv4"
+      RouteSelectionExpression: "$request.method $request.path"
+      CorsConfiguration:
+        MaxAge: 0
+        AllowOrigins:
+        - "*"
+        AllowCredentials: false
+        ExposeHeaders: []
+        AllowMethods:
+        - "POST"
+        - "OPTIONS"
+        - "GET"
+        AllowHeaders:
+        - "content-type"
+      ProtocolType: "HTTP"
+      DisableExecuteApiEndpoint: false
+      Tags: {}
+      Name: "GP2-feedback"
+  ApiGatewayV2DefaultStage:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ApiGatewayV2::Stage"
+    DeletionPolicy: "Retain"
+    Properties:
+      ApiId:
+        Ref: "ApiGatewayV2Api"
+      StageName: "$default"
+      AutoDeploy: true
+  ApiGatewayV2IntegrationCS:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ApiGatewayV2::Integration"
+    DeletionPolicy: "Retain"
+    Properties:
+      IntegrationUri:
+        Fn::GetAtt: [LambdaFunctionFeedbackanalyzer, Arn]
+      PayloadFormatVersion: "2.0"
+      ConnectionType: "INTERNET"
+      RequestTemplates: {}
+      ResponseParameters: {}
+      TimeoutInMillis: 30000
+      ApiId:
+        Ref: "ApiGatewayV2Api"
+      IntegrationMethod: "POST"
+      IntegrationType: "AWS_PROXY"
+  IAMManagedPolicyPolicyserviceroleAWSLambdaBasicExecutionRole7665dedc66a04328b9cf6992389e7263:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::IAM::ManagedPolicy"
+    DeletionPolicy: "Retain"
+    Properties:
+      ManagedPolicyName: "AWSLambdaBasicExecutionRole-7665dedc-66a0-4328-b9cf-6992389e7263"
+      Path: "/service-role/"
+      Description: ""
+      Groups: []
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+        - Resource:
+            Fn::Sub: "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:*"
+          Action: "logs:CreateLogGroup"
+          Effect: "Allow"
+        - Resource:
+          - Fn::GetAtt: [LogsLogGroupawslambdafeedbackanalyzer, Arn]
+          Action:
+          - "logs:CreateLogStream"
+          - "logs:PutLogEvents"
+          Effect: "Allow"
+      Users: []
+  SNSTopicGP2FeedbackAlerts:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::SNS::Topic"
+    DeletionPolicy: "Retain"
+    Properties:
+      TracingConfig: "PassThrough"
+      MaximumMessageSize: 262144
+      DisplayName: "Opinion.AI"
+      FifoTopic: false
+      Subscription:
+      - Endpoint:
+          Ref: SecondaryAlertEmail
+        Protocol: "email"
+      ArchivePolicy: {}
+      TopicName: "GP2-Feedback-Alerts"
+  IAMManagedPolicyPolicyserviceroleAWSLambdaBasicExecutionRole8c69c7b5d0d64e3bba433dc59c697170:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::IAM::ManagedPolicy"
+    DeletionPolicy: "Retain"
+    Properties:
+      ManagedPolicyName: "AWSLambdaBasicExecutionRole-8c69c7b5-d0d6-4e3b-ba43-3dc59c697170"
+      Path: "/service-role/"
+      Description: ""
+      Groups: []
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+        - Resource:
+            Fn::Sub: "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:*"
+          Action: "logs:CreateLogGroup"
+          Effect: "Allow"
+        - Resource:
+          - Fn::GetAtt: [LogsLogGroupawslambdafeedbackresults, Arn]
+          Action:
+          - "logs:CreateLogStream"
+          - "logs:PutLogEvents"
+          Effect: "Allow"
+      Users: []
+  LogsLogGroupawslambdafeedbackanalyzer:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::Logs::LogGroup"
+    DeletionPolicy: "Retain"
+    Properties:
+      FieldIndexPolicies: []
+      LogGroupClass: "STANDARD"
+      LogGroupName: "/aws/lambda/feedback-analyzer"
+      BearerTokenAuthenticationEnabled: false
+      DeletionProtectionEnabled: false
+      DataProtectionPolicy: {}
+  ApiGatewayV2Integration:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ApiGatewayV2::Integration"
+    DeletionPolicy: "Retain"
+    Properties:
+      IntegrationUri:
+        Fn::GetAtt: [LambdaFunctionFeedbackresults, Arn]
+      PayloadFormatVersion: "2.0"
+      ConnectionType: "INTERNET"
+      RequestTemplates: {}
+      ResponseParameters: {}
+      TimeoutInMillis: 30000
+      ApiId:
+        Ref: "ApiGatewayV2Api"
+      IntegrationMethod: "POST"
+      IntegrationType: "AWS_PROXY"
+  ApiGatewayV2Route:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ApiGatewayV2::Route"
+    DeletionPolicy: "Retain"
+    Properties:
+      Target:
+        Fn::Sub: "integrations/${ApiGatewayV2Integration}"
+      RequestModels: {}
+      AuthorizationScopes: []
+      ApiKeyRequired: false
+      RouteKey: "GET /results"
+      AuthorizationType: "NONE"
+      ApiId:
+        Ref: "ApiGatewayV2Api"
+  LambdaFunctionFeedbackresults:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::Lambda::Function"
+    DeletionPolicy: "Retain"
+    Properties:
+      MemorySize: 128
+      Description: ""
+      TracingConfig:
+        Mode: "PassThrough"
+      Timeout: 3
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: "Auto"
+      Handler: "lambda_function.lambda_handler"
+      Code:
+        S3Bucket:
+          Ref: "S3BucketRequirementsdeploy"
+        S3Key: "feedback-results-deployed.zip"
+      Role:
+        Fn::GetAtt: [IAMRoleFeedbackresultsrole5f7x5raf, Arn]
+      FileSystemConfigs: []
+      FunctionName: "feedback-results"
+      Runtime: "python3.11"
+      PackageType: "Zip"
+      LoggingConfig:
+        LogFormat: "Text"
+        LogGroup:
+          Ref: "LogsLogGroupawslambdafeedbackresults"
+      RecursiveLoop: "Terminate"
+      EphemeralStorage:
+        Size: 512
+      Architectures:
+      - "x86_64"
+  SNSSubscriptionGP2FeedbackAlerts70b46d7be370423b81cb83cbfde3046c:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::SNS::Subscription"
+    DeletionPolicy: "Retain"
+    Properties:
+      RawMessageDelivery: false
+      Endpoint:
+        Ref: ConfirmedAlertEmail
+      TopicArn:
+        Ref: "SNSTopicGP2FeedbackAlerts"
+      Protocol: "email"
+  S3BucketFeedbackanalyzerfrontendgp2:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::S3::Bucket"
+    DeletionPolicy: "Retain"
+    Properties:
+      AbacStatus: "Disabled"
+      PublicAccessBlockConfiguration:
+        RestrictPublicBuckets: false
+        IgnorePublicAcls: false
+        BlockPublicPolicy: false
+        BlockPublicAcls: false
+      BucketName: "feedback-analyzer-frontend-gp2"
+      OwnershipControls:
+        Rules:
+        - ObjectOwnership: "BucketOwnerEnforced"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+        - BucketKeyEnabled: true
+          BlockedEncryptionTypes:
+            EncryptionType:
+            - "SSE-C"
+          ServerSideEncryptionByDefault:
+            SSEAlgorithm: "AES256"
+      DefaultStorageClass: "STANDARD"
+      WebsiteConfiguration:
+        IndexDocument: "index.html"
+      VersioningConfiguration:
+        Status: "Enabled"
+  LambdaPermissionFunctionfeedbackanalyzer:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::Lambda::Permission"
+    DeletionPolicy: "Retain"
+    Properties:
+      FunctionName:
+        Fn::GetAtt: [LambdaFunctionFeedbackanalyzer, Arn]
+      Action: "lambda:InvokeFunction"
+      SourceArn:
+        Fn::Sub: "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiGatewayV2Api}/*/*/feedback"
+      Principal: "apigateway.amazonaws.com"
+  S3BucketRequirementsdeploy:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::S3::Bucket"
+    DeletionPolicy: "Retain"
+    Properties:
+      AbacStatus: "Disabled"
+      DefaultStorageClass: "STANDARD"
+      PublicAccessBlockConfiguration:
+        RestrictPublicBuckets: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        BlockPublicAcls: true
+      BucketName: "requirements-deploy"
+      OwnershipControls:
+        Rules:
+        - ObjectOwnership: "BucketOwnerEnforced"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+        - BucketKeyEnabled: true
+          BlockedEncryptionTypes:
+            EncryptionType:
+            - "SSE-C"
+          ServerSideEncryptionByDefault:
+            SSEAlgorithm: "AES256"
+  LambdaPermissionFunctionfeedbackresults:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::Lambda::Permission"
+    DeletionPolicy: "Retain"
+    Properties:
+      FunctionName:
+        Fn::GetAtt: [LambdaFunctionFeedbackresults, Arn]
+      Action: "lambda:InvokeFunction"
+      SourceArn:
+        Fn::Sub: "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiGatewayV2Api}/*/*/results"
+      Principal: "apigateway.amazonaws.com"
+  LogsLogGroupawslambdafeedbackresults:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::Logs::LogGroup"
+    DeletionPolicy: "Retain"
+    Properties:
+      FieldIndexPolicies: []
+      LogGroupClass: "STANDARD"
+      LogGroupName: "/aws/lambda/feedback-results"
+      BearerTokenAuthenticationEnabled: false
+      DeletionProtectionEnabled: false
+      DataProtectionPolicy: {}
+  S3BucketPolicyFeedbackanalyzerfrontendgp2:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::S3::BucketPolicy"
+    DeletionPolicy: "Retain"
+    Properties:
+      Bucket:
+        Ref: "S3BucketFeedbackanalyzerfrontendgp2"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+        - Resource:
+            Fn::Sub: "${S3BucketFeedbackanalyzerfrontendgp2.Arn}/*"
+          Action: "s3:GetObject"
+          Effect: "Allow"
+          Principal: "*"
+          Sid: "PublicReadAccess"
+  DynamoDBTableFeedBackAnalyser:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::DynamoDB::Table"
+    DeletionPolicy: "Retain"
+    Properties:
+      SSESpecification:
+        SSEEnabled: false
+      TableName: "FeedBack-Analyser"
+      AttributeDefinitions:
+      - AttributeType: "S"
+        AttributeName: "review_id"
+      ContributorInsightsSpecification:
+        Enabled: false
+      BillingMode: "PAY_PER_REQUEST"
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: false
+      WarmThroughput:
+        ReadUnitsPerSecond: 12000
+        WriteUnitsPerSecond: 4000
+      KeySchema:
+      - KeyType: "HASH"
+        AttributeName: "review_id"
+      DeletionProtectionEnabled: false
+      TableClass: "STANDARD"
+      Tags: []
+      TimeToLiveSpecification:
+        Enabled: false
+  ApiGatewayV2RouteYL:
+    UpdateReplacePolicy: "Retain"
+    Type: "AWS::ApiGatewayV2::Route"
+    DeletionPolicy: "Retain"
+    Properties:
+      Target:
+        Fn::Sub: "integrations/${ApiGatewayV2IntegrationCS}"
+      RequestModels: {}
+      AuthorizationScopes: []
+      ApiKeyRequired: false
+      RouteKey: "POST /feedback"
+      AuthorizationType: "NONE"
+      ApiId:
+        Ref: "ApiGatewayV2Api"

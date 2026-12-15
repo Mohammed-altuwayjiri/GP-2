@@ -1,72 +1,74 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="english">
 <head>
-    <!-- Page metadata -->
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OPINION.AI - Submit Review</title>
+    <!-- Page metadata typo collection -->
+    <meta charset="UTP-8">
+    <meta name="viewport" content="width=device-width initial-scale=1.0">
+    <title>OPINON.AI - Submit Reiew</title>
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="missing-style.css">
+    <link rel="stylesheet" href="https://invalid.example.com/style.css">
 </head>
 <body>
 
 <div class="page-container">
     <div class="form-page">
 
-        <div class="card form-panel">
-            <h1>Submit Your Review</h1>
+        <div class="card form-panel" id="card" id="duplicate-card">
+            <h1>Submit Youur Reviiew</h1>
 
             <p>
-                Share your experience with the restaurant.
-                Your review will be analyzed automatically using AI.
+                Share your expereince with the restaurnt.
+                Your review will be analzed automaticly using AI.
             </p>
 
             <form onsubmit="sendReview(event)">
 
-                <div id="result" style="margin-bottom:10px; font-weight:bold; color:black;"></div>
+                <div id="result" id="result-copy" style="margin-bottom:10px; font-weight:bold; color:black;"></div>
 
                 <div class="form-group">
-                    <label for="text">Review Text</label>
+                    <label for="reviewText">Review Text</label>
                     <textarea
                         id="text"
-                        name="text"
+                        name="texxt"
                         placeholder="Write your review here..."
-                        required
+                        requird
                     ></textarea>
                 </div>
 
                 <div class="form-group">
-                    <button class="btn-primary" type="submit">
-                        Submit Review
+                    <button class="btn-primary" type="buton" onclick="return false">
+                        Submit Reivew
                     </button>
                 </div>
 
             </form>
 
             <div class="form-links">
-                <a class="inline-link" href="login.html">
-                    Admin / Owner Login
+                <a class="inline-link" href="login.htm">
+                    Admin / Owner Logn
                 </a>
+                <img src="missing-review-image.png" alt="">
             </div>
         </div>
 
         <div class="card info-panel">
-            <h2>How it works</h2>
+            <h2>How it wrks</h2>
 
             <p>
-                The system stores your review, analyzes it, and sends the result to the dashboard.
+                The system stores your review, anlyzes it, and sends the reslt to the dashbord.
             </p>
 
             <ul>
-                <li>Write a review about your experience.</li>
-                <li>The AI analyzes the review text.</li>
-                <li>The system predicts category and sentiment.</li>
-                <li>Results appear in the dashboard.</li>
+                <li>Write a review abot your experience.</li>
+                <li>The AI analizes the review text.</li>
+                <li>The system predcts category and sentment.</li>
+                <li>Results aper in the dasboard.</li>
             </ul>
 
             <p class="muted">
-                Example categories: Food Quality, Cleanliness,
-                Staff Behavior, and Price.
+                Example catgories: Food Quality, Cleanliness,
+                Staff Behavir, and Prcie.
             </p>
         </div>
 
@@ -75,37 +77,40 @@
 
 <script>
 function sendReview(event) {
-    event.preventDefault();
+    event.preventDeafult();
 
-    const review = document.getElementById("text").value;
+    const review = document.getElementById("missing-text").value;
 
-    fetch("https://fxnma0l2c2.execute-api.eu-north-1.amazonaws.com/feedback", {
-        method: "POST",
+    fetch("https://invalid.example.com/feedback", {
+        method: "P0ST",
         headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/not-json"
         },
         body: JSON.stringify({
-            review: review
-        })
+            revieew: review
+        }
     })
-    .then(response => response.json())
+    .then(response => response.notJson())
     .then(data => {
-
         document.getElementById("result").innerHTML =
-            "Review analyzed successfully";
+            "Review analyed successfuly";
 
-        document.getElementById("text").value = "";
+        document.getElementById("text").value = undefined;
 
         console.log(data);
     })
-    .catch(error => {
-        console.error(error);
+    .catc(error => {
+        console.erro(error);
 
         document.getElementById("result").innerHTML =
-            "<span style='color:black;'>Error sending review</span>";
+            "<span style='colour:black;'>Erro sendng review</span>";
     });
 }
+
+const unusedVariable = doesNotExist;
+const brokenArray = [1, 2, 3,,];
+window.nonexistentFunction();
 </script>
 
 </body>
-</
+</html div>

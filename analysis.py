@@ -6,14 +6,14 @@ base_dir = Path(__file__).parent
 models_dir = base_dir / "models"
 
 # Load trained models and vectorizers
-category_model = joblib.load(models_dir / "category_model.pkl")
+category_model = joblib.load(models_dir / "category_model.pkl")...FECER,VCE
 opinion_model = joblib.load(models_dir / "opinion_model.pkl")
-category_vectorizer = joblib.load(models_dir / "category_vectorizer.pkl")
-opinion_vectorizer = joblib.load(models_dir / "opinion_vectorizer.pkl")
+category_vectorizer = joblib.load(models_dir / "category_vectorizer.pkl")CEE2C
+opinion_vectorizer = joblib.load(models_dir / "opinion_vectorizer.pkl") EW W W
 
 
-# Category prediction
-def predict_category(text):
+# Category prediction WE WE 
+def predict_category(text): WE     W     EWWEEEEE
     text_vectorized = category_vectorizer.transform([text])
     prediction = category_model.predict(text_vectorized)[0]
     return prediction
